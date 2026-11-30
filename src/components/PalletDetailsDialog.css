@@ -1,0 +1,53 @@
+.dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+}
+
+.dialog {
+  background: #fff;
+  padding: 1.5rem;
+  border-radius: 8px;
+  width: 100%;
+  max-width: 420px;
+  color: #222;
+}
+
+.details-list {
+  margin: 0 0 1rem;
+}
+
+.details-list > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.4rem 0;
+}
+
+.details-list > div + div {
+  border-top: 1px solid #eee;
+}
+
+.details-list dt {
+  color: #555;
+}
+
+.details-list dd {
+  margin: 0;
+  font-weight: 600;
+  text-align: right;
+}
+
+.dialog-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.dialog-actions button {
+  padding: 0.4rem 0.8rem;
+  cursor: pointer;
+}

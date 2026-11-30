@@ -114,14 +114,3 @@
 .cell-state {
   font-size: 0.75rem;
 }
-
-.inspector {
-  margin-top: 1rem;
-  border: 1px solid #ccc;
-  padding: 1rem;
-}
-
-.inspector-actions {
-  display: flex;
-  gap: 0.5rem;
-}

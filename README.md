@@ -1,32 +1,92 @@
-# React + TypeScript + Vite
+# AeonScan — Warehouse Management System
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+A full-stack warehouse management application: a **React + TypeScript** frontend
+and a **Django REST Framework** API for a 5×5 warehouse grid with pallet
+loading/unloading, role-based access, and an auditor dashboard.
 
-Currently, two official plugins are available:
+## Repositories
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+| Part | URL |
+| --- | --- |
+| UI (this repo) | `https://github.com/<org>/aeonscan-frontend` |
+| API | `https://github.com/<org>/aeonscan-api` |
 
-## React Compiler
+> Replace `<org>` with the actual public GitHub owner at submission time.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Runtimes
 
-## Expanding the Oxlint configuration
+- Node.js **22** (Vite 8; 20.19+ or 22.12+ also works)
+- Python **3.14** (see the API README)
 
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
+## Setup
 
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+### Frontend
+
+```bash
+npm install
+npm start        # dev server (honours HOST and PORT)
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+The UI reads `VITE_API_BASE_URL` (default `http://localhost:8000`) to reach the
+API.
+
+### Backend
+
+The API is a separate repository. Clone it and follow its README, then:
+
+```bash
+python -m venv venv
+venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+python manage.py migrate --noinput
+python manage.py seed_demo
+python manage.py runserver 127.0.0.1:8000 --noreload
+```
+
+## Environment variables
+
+| Variable | Purpose |
+| --- | --- |
+| `VITE_API_BASE_URL` | Backend API base URL for the UI |
+| `UI_BASE_URL` / `BASE_URL` | UI test target used by Playwright |
+| `PLAYWRIGHT_JSON_OUTPUT_FILE` | JSON reporter output path |
+| `HOST` / `PORT` | Dev server host/port |
+| `EVAL_ADMIN_USERNAME` / `EVAL_ADMIN_PASSWORD` | Admin demo account (tests read these) |
+| `EVAL_AUDITOR_USERNAME` / `EVAL_AUDITOR_PASSWORD` | Auditor demo account |
+| `EVAL_TECHNICIAN_USERNAME` / `EVAL_TECHNICIAN_PASSWORD` | Technician demo account |
+
+## Tests
+
+```bash
+npm test          # Playwright end-to-end suite (Chromium)
+```
+
+Result of the latest run: **8 passed** — login (success/failure), role-based
+navigation visibility, the load→unload workflow, the auditor dashboard, and the
+shuttle dialog. A JSON report is written to `PLAYWRIGHT_JSON_OUTPUT_FILE`
+(default `playwright-results.json`).
+
+The suite reads demo credentials from `EVAL_*` and targets `UI_BASE_URL`; it
+does **not** embed credentials or start its own servers.
+
+## Demo accounts
+
+| Username | Role |
+| --- | --- |
+| `demo_admin` | Admin |
+| `demo_auditor` | Auditor |
+| `demo_technician` | Technician |
+
+Passwords are supplied separately (they are never committed).
+
+## Documentation
+
+- [DESIGN.md](./DESIGN.md) — architecture, API, workflows, decisions, and
+  trade-offs.
+- [AI_USAGE.md](./AI_USAGE.md) — the AI workflow and how it was verified.
+
+## Known limitations
+
+- Internationalisation is not implemented (English only).
+- Hosted HTTPS deployment is not yet configured.
+- Grid reservations use an in-memory cache (single process).

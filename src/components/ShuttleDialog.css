@@ -1,17 +1,5 @@
-.shuttle-page {
-  width: 100%;
-  max-width: 520px;
-  margin: 0 auto;
-  padding: 1rem;
-}
-
-.shuttle-card {
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: 1rem;
-  margin: 0;
-  background: var(--surface);
-  box-shadow: var(--shadow);
+.shuttle-list {
+  margin: 0 0 1rem;
 }
 
 .shuttle-row {

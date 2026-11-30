@@ -8,7 +8,6 @@ import { RequireRole } from "./components/RequireRole"
 import { DashboardPage } from "./pages/Dashboard"
 import { Login } from "./pages/Login"
 import { WarehouseMap } from "./pages/Map"
-import { ShuttlePage } from "./pages/Shuttle"
 import { ThemeProvider } from "./theme/ThemeContext"
 
 export default function App(): ReactNode {
@@ -26,7 +25,6 @@ export default function App(): ReactNode {
               }
             >
               <Route path="/" element={<WarehouseMap />} />
-              <Route path="/shuttle" element={<ShuttlePage />} />
               <Route
                 path="/dashboard"
                 element={

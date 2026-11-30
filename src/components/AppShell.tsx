@@ -1,7 +1,9 @@
+import { useState } from "react"
 import type { ReactNode } from "react"
 import { NavLink, Outlet } from "react-router-dom"
 
 import { useAuth } from "../auth/AuthContext"
+import { ShuttleDialog } from "../components/ShuttleDialog"
 import { useTheme } from "../theme/ThemeContext"
 import type { ThemeMode } from "../theme/ThemeContext"
 import "./AppShell.css"
@@ -9,6 +11,7 @@ import "./AppShell.css"
 export function AppShell(): ReactNode {
   const { user, logout } = useAuth()
   const { mode, setMode } = useTheme()
+  const [showShuttle, setShowShuttle] = useState<boolean>(false)
   const canViewDashboard: boolean =
     user?.role === "ADMIN" || user?.role === "AUDITOR"
 
@@ -23,7 +26,13 @@ export function AppShell(): ReactNode {
           <NavLink to="/" end>
             Map
           </NavLink>
-          <NavLink to="/shuttle">Shuttle</NavLink>
+          <button
+            type="button"
+            className="nav-button"
+            onClick={() => setShowShuttle(true)}
+          >
+            Shuttle
+          </button>
           {canViewDashboard && <NavLink to="/dashboard">Dashboard</NavLink>}
         </nav>
         <div className="app-actions">
@@ -44,6 +53,7 @@ export function AppShell(): ReactNode {
       <main className="app-main">
         <Outlet />
       </main>
+      {showShuttle && <ShuttleDialog onClose={() => setShowShuttle(false)} />}
     </div>
   )
 }

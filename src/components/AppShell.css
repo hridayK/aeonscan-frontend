@@ -21,7 +21,8 @@
   gap: 0.25rem;
 }
 
-.app-nav a {
+.app-nav a,
+.app-nav button {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
@@ -30,9 +31,13 @@
   text-decoration: none;
   color: var(--text-strong);
   font-size: 0.95rem;
+  background: transparent;
+  border: none;
+  cursor: pointer;
 }
 
-.app-nav a:hover {
+.app-nav a:hover,
+.app-nav button:hover {
   background: var(--surface-alt);
 }
 

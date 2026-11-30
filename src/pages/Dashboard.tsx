@@ -1,15 +1,43 @@
 import { useEffect, useState } from "react"
 import type { ReactNode } from "react"
 
+import { getEvents } from "../api/events"
 import { getStats } from "../api/stats"
 import { useAuth } from "../auth/AuthContext"
-import type { Stats } from "../types"
+import type { PalletEvent, Stats } from "../types"
 import "./Dashboard.css"
+
+const COLS: string[] = ["A", "B", "C", "D", "E"]
+
+const GRID_IDS: string[] = (() => {
+  const ids: string[] = []
+  for (let row = 1; row <= 5; row++) {
+    for (const col of COLS) {
+      const id: string = `${col}${row}`
+      if (id !== "A1") ids.push(id)
+    }
+  }
+  return ids
+})()
+
+function formatTimestamp(iso: string): string {
+  const d: Date = new Date(iso)
+  if (Number.isNaN(d.getTime())) return iso
+  return d.toLocaleString()
+}
 
 export function DashboardPage(): ReactNode {
   const { token } = useAuth()
   const [stats, setStats] = useState<Stats | null>(null)
   const [error, setError] = useState<string | null>(null)
+
+  const [action, setAction] = useState<string>("")
+  const [location, setLocation] = useState<string>("")
+  const [search, setSearch] = useState<string>("")
+  const [debouncedSearch, setDebouncedSearch] = useState<string>("")
+  const [events, setEvents] = useState<PalletEvent[]>([])
+  const [eventsError, setEventsError] = useState<string | null>(null)
+  const [loadingEvents, setLoadingEvents] = useState<boolean>(false)
 
   useEffect(() => {
     let cancelled: boolean = false
@@ -36,6 +64,55 @@ export function DashboardPage(): ReactNode {
       clearInterval(interval)
     }
   }, [token])
+
+  useEffect(() => {
+    const id: ReturnType<typeof setTimeout> = setTimeout(
+      () => setDebouncedSearch(search),
+      400,
+    )
+    return () => clearTimeout(id)
+  }, [search])
+
+  useEffect(() => {
+    let cancelled: boolean = false
+
+    async function loadEvents(): Promise<void> {
+      if (token === null) return
+      setLoadingEvents(true)
+      try {
+        const data: PalletEvent[] = await getEvents(token, {
+          action: action || undefined,
+          location: location || undefined,
+          search: debouncedSearch || undefined,
+        })
+        if (!cancelled) {
+          setEvents(data)
+          setEventsError(null)
+        }
+      } catch {
+        if (!cancelled) {
+          setEventsError("Failed to load events.")
+        }
+      } finally {
+        if (!cancelled) {
+          setLoadingEvents(false)
+        }
+      }
+    }
+
+    loadEvents()
+    return () => {
+      cancelled = true
+    }
+  }, [token, action, location, debouncedSearch])
+
+  const hasFilters: boolean = action !== "" || location !== "" || search !== ""
+
+  function clearFilters(): void {
+    setAction("")
+    setLocation("")
+    setSearch("")
+  }
 
   if (stats === null) {
     return (
@@ -93,7 +170,9 @@ export function DashboardPage(): ReactNode {
               <div className="chart-bar">
                 <div
                   className="bar-segment free"
-                  style={{ height: `${(point.free_count / stats.capacity) * 100}%` }}
+                  style={{
+                    height: `${(point.free_count / stats.capacity) * 100}%`,
+                  }}
                 />
                 <div
                   className="bar-segment occupied"
@@ -127,6 +206,93 @@ export function DashboardPage(): ReactNode {
           ))}
         </tbody>
       </table>
+
+      <section className="events-section" aria-label="Pallet events">
+        <h2>Pallet events</h2>
+
+        <div className="event-filters">
+          <label>
+            <span>Action</span>
+            <select
+              value={action}
+              onChange={(event) => setAction(event.target.value)}
+            >
+              <option value="">All</option>
+              <option value="LOADED">Loaded</option>
+              <option value="UNLOADED">Unloaded</option>
+            </select>
+          </label>
+          <label>
+            <span>Location</span>
+            <select
+              value={location}
+              onChange={(event) => setLocation(event.target.value)}
+            >
+              <option value="">All</option>
+              {GRID_IDS.map((id) => (
+                <option key={id} value={id}>
+                  {id}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="event-search">
+            <span>Search</span>
+            <input
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Pallet number or user"
+            />
+          </label>
+          {hasFilters && (
+            <button type="button" className="clear-filters" onClick={clearFilters}>
+              Clear
+            </button>
+          )}
+        </div>
+
+        {eventsError !== null && <p role="alert">{eventsError}</p>}
+
+        {loadingEvents ? (
+          <p className="empty">Loading events…</p>
+        ) : events.length === 0 ? (
+          <p className="empty">No events match the filters.</p>
+        ) : (
+          <div className="event-table-wrap">
+            <table className="event-table">
+              <caption className="visually-hidden">Pallet events</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Time</th>
+                  <th scope="col">Action</th>
+                  <th scope="col">Pallet</th>
+                  <th scope="col">Location</th>
+                  <th scope="col">User</th>
+                </tr>
+              </thead>
+              <tbody>
+                {events.map((event) => (
+                  <tr key={event.id}>
+                    <td className="event-time">
+                      {formatTimestamp(event.timestamp)}
+                    </td>
+                    <td>
+                      <span
+                        className={`event-badge ${event.action.toLowerCase()}`}
+                      >
+                        {event.action === "LOADED" ? "Loaded" : "Unloaded"}
+                      </span>
+                    </td>
+                    <td className="event-pallet">{event.pallet_number}</td>
+                    <td>{event.location_grid_id}</td>
+                    <td>{event.performed_by ?? "—"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
     </div>
   )
 }

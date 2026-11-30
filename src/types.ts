@@ -37,3 +37,14 @@ export interface Stats {
   capacity: number
   history: HistoryPoint[]
 }
+
+export type PalletEventAction = "LOADED" | "UNLOADED"
+
+export interface PalletEvent {
+  id: number
+  action: PalletEventAction
+  pallet_number: string
+  location_grid_id: string
+  performed_by: string | null
+  timestamp: string
+}

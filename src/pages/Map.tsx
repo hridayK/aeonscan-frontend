@@ -66,10 +66,9 @@ export function WarehouseMap(): ReactNode {
     (a, b) => a.row - b.row || a.col.localeCompare(b.col),
   )
 
-  const rows: Location[][] = []
-  for (let r = 1; r <= 5; r++) {
-    rows.push(sorted.filter((loc) => loc.row === r))
-  }
+  const rows: { row: number; locations: Location[] }[] = [1, 2, 3, 4, 5].map(
+    (r) => ({ row: r, locations: sorted.filter((loc) => loc.row === r) }),
+  )
 
   const byKey: Map<string, Location> = new Map(
     locations.map((loc) => [loc.grid_id, loc]),
@@ -222,9 +221,9 @@ export function WarehouseMap(): ReactNode {
         className="grid"
         onKeyDown={handleKeyDown}
       >
-        {rows.map((row) => (
-          <div key={row[0].row} role="row" className="grid-row">
-            {row.map((loc) => {
+        {rows.map(({ row, locations: rowLocations }) => (
+          <div key={row} role="row" className="grid-row">
+            {rowLocations.map((loc) => {
               const isTransfer: boolean = loc.is_transfer_point
               const isOccupied: boolean = loc.is_occupied
               const stateClass: string = isTransfer

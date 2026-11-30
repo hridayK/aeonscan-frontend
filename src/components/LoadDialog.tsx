@@ -47,6 +47,7 @@ export function LoadDialog({
 }: LoadDialogProps): ReactNode {
   const { token } = useAuth()
   const dialogRef = useRef<HTMLDivElement>(null)
+  const formRef = useRef<HTMLFormElement>(null)
   const [barcode, setBarcode] = useState<string>("")
   const [itemName, setItemName] = useState<string>("")
   const [quantity, setQuantity] = useState<string>("")
@@ -79,7 +80,7 @@ export function LoadDialog({
       if (palletNumber.trim() !== "") {
         payload.pallet_number = palletNumber.trim()
       }
-      const pallet = await loadPallet(payload, token)
+      const pallet = await loadPallet(payload)
       onLoaded(pallet.pallet_number)
     } catch (err) {
       if (err instanceof ApiError && err.status === 409) {
@@ -93,7 +94,7 @@ export function LoadDialog({
 
   function handleKeyDown(event: KeyboardEvent<HTMLDivElement>): void {
     if (event.key === "Escape") {
-      onClose()
+      if (!submitting) onClose()
       return
     }
     if (event.key !== "Tab") return
@@ -116,8 +117,12 @@ export function LoadDialog({
     }
   }
 
+  function handleBackdropClose(): void {
+    if (!submitting) onClose()
+  }
+
   return (
-    <div className="dialog-backdrop" onMouseDown={onClose}>
+    <div className="dialog-backdrop" onMouseDown={handleBackdropClose}>
       <div
         ref={dialogRef}
         role="dialog"
@@ -129,7 +134,7 @@ export function LoadDialog({
         onMouseDown={(event) => event.stopPropagation()}
       >
         <h2 id="load-title">Load Pallet</h2>
-        <form onSubmit={handleSubmit}>
+        <form ref={formRef} onSubmit={handleSubmit}>
           <label>
             <span className="label-row">
               Pallet number
@@ -157,42 +162,54 @@ export function LoadDialog({
             )}
           </label>
           <label>
-            Barcode
+            <span className="label-row">
+              Barcode <span className="required">(required)</span>
+            </span>
             <span className="barcode-field">
               <BarcodeIcon />
               <input
                 value={barcode}
                 onChange={(event) => setBarcode(event.target.value)}
+                aria-describedby={`barcode-hint${error !== null ? " load-error" : ""}`}
                 required
               />
             </span>
-            <span className="hint">
+            <span className="hint" id="barcode-hint">
               Barcode scanning is not available yet. Enter the code manually.
             </span>
           </label>
           <label>
-            Item name
+            <span className="label-row">
+              Item name <span className="required">(required)</span>
+            </span>
             <input
               value={itemName}
               onChange={(event) => setItemName(event.target.value)}
+              aria-describedby={error !== null ? "load-error" : undefined}
               required
             />
           </label>
           <label>
-            Quantity
+            <span className="label-row">
+              Quantity <span className="required">(required)</span>
+            </span>
             <input
               type="number"
               min="1"
               value={quantity}
               onChange={(event) => setQuantity(event.target.value)}
+              aria-describedby={error !== null ? "load-error" : undefined}
               required
             />
           </label>
           <label>
-            Destination
+            <span className="label-row">
+              Destination <span className="required">(required)</span>
+            </span>
             <select
               value={destination}
               onChange={(event) => setDestination(event.target.value)}
+              aria-describedby={error !== null ? "load-error" : undefined}
               required
             >
               <option value="">Select a free location</option>
@@ -203,7 +220,20 @@ export function LoadDialog({
               ))}
             </select>
           </label>
-          {error !== null && <p role="alert">{error}</p>}
+          {error !== null && (
+            <div id="load-error" className="dialog-error" role="alert">
+              <span>{error}</span>
+              <button
+                type="button"
+                onClick={() => {
+                  setError(null)
+                  formRef.current?.requestSubmit()
+                }}
+              >
+                Retry
+              </button>
+            </div>
+          )}
           <div className="dialog-actions">
             <button type="submit" className="primary" disabled={submitting}>
               Load

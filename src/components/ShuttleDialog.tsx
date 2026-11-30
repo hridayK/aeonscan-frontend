@@ -33,7 +33,7 @@ export function ShuttleDialog({ onClose }: ShuttleDialogProps): ReactNode {
     async function load(): Promise<void> {
       if (token === null) return
       try {
-        const data: Shuttle = await getShuttle(token)
+        const data: Shuttle = await getShuttle()
         if (!cancelled) {
           setShuttle(data)
           setError(null)

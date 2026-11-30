@@ -12,7 +12,7 @@ interface PalletDetailsDialogProps {
   locationGridId: string
   canOperate: boolean
   onClose: () => void
-  onUnloaded: (palletNumber: string) => void
+  onUnloaded: (pallet: Pallet, locationGridId: string) => void
 }
 
 export function PalletDetailsDialog({
@@ -25,6 +25,7 @@ export function PalletDetailsDialog({
   const { token } = useAuth()
   const dialogRef = useRef<HTMLDivElement>(null)
   const [submitting, setSubmitting] = useState<boolean>(false)
+  const [confirming, setConfirming] = useState<boolean>(false)
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
@@ -32,12 +33,16 @@ export function PalletDetailsDialog({
   }, [])
 
   async function handleUnload(): Promise<void> {
+    if (!confirming) {
+      setConfirming(true)
+      return
+    }
     if (token === null) return
     setError(null)
     setSubmitting(true)
     try {
-      await unloadPallet(locationGridId, token)
-      onUnloaded(pallet.pallet_number)
+      await unloadPallet(locationGridId)
+      onUnloaded(pallet, locationGridId)
     } catch {
       setError("Failed to unload the pallet.")
       setSubmitting(false)
@@ -46,7 +51,7 @@ export function PalletDetailsDialog({
 
   function handleKeyDown(event: KeyboardEvent<HTMLDivElement>): void {
     if (event.key === "Escape") {
-      onClose()
+      if (!submitting) onClose()
       return
     }
     if (event.key !== "Tab") return
@@ -69,8 +74,12 @@ export function PalletDetailsDialog({
     }
   }
 
+  function handleBackdropClose(): void {
+    if (!submitting) onClose()
+  }
+
   return (
-    <div className="dialog-backdrop" onMouseDown={onClose}>
+    <div className="dialog-backdrop" onMouseDown={handleBackdropClose}>
       <div
         ref={dialogRef}
         role="dialog"
@@ -104,6 +113,11 @@ export function PalletDetailsDialog({
             <dd>{pallet.quantity}</dd>
           </div>
         </dl>
+        {confirming && canOperate && (
+          <p className="unload-warning" role="alert">
+            This permanently removes the pallet from the warehouse.
+          </p>
+        )}
         {error !== null && <p role="alert">{error}</p>}
         <div className="dialog-actions">
           {canOperate && (
@@ -113,10 +127,10 @@ export function PalletDetailsDialog({
               onClick={handleUnload}
               disabled={submitting}
             >
-              Unload
+              {confirming ? "Confirm unload" : "Unload"}
             </button>
           )}
-          <button type="button" onClick={onClose}>
+          <button type="button" onClick={onClose} disabled={submitting}>
             Close
           </button>
         </div>

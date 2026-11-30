@@ -1,14 +1,20 @@
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import type { KeyboardEvent, ReactNode } from "react"
 
 import { getLocations } from "../api/locations"
+import { loadPallet } from "../api/pallets"
 import { useAuth } from "../auth/AuthContext"
 import { LoadDialog } from "../components/LoadDialog"
 import { PalletDetailsDialog } from "../components/PalletDetailsDialog"
-import type { Location } from "../types"
+import type { Location, Pallet } from "../types"
 import "./Map.css"
 
 const COLS: string[] = ["A", "B", "C", "D", "E"]
+
+interface Toast {
+  message: string
+  undo?: () => void
+}
 
 function gridKey(row: number, col: string): string {
   return `${col}${row}`
@@ -22,7 +28,10 @@ export function WarehouseMap(): ReactNode {
   const [showLoad, setShowLoad] = useState<boolean>(false)
   const [loadDestination, setLoadDestination] = useState<string>("")
   const [refresh, setRefresh] = useState<number>(0)
-  const [toast, setToast] = useState<string | null>(null)
+  const [toast, setToast] = useState<Toast | null>(null)
+  const [lastSynced, setLastSynced] = useState<Date | null>(null)
+  const [activeId, setActiveId] = useState<string>("A1")
+  const returnFocusRef = useRef<HTMLElement | null>(null)
   const canOperate: boolean =
     user?.role === "ADMIN" || user?.role === "TECHNICIAN"
 
@@ -32,9 +41,10 @@ export function WarehouseMap(): ReactNode {
     async function load(): Promise<void> {
       if (token === null) return
       try {
-        const data: Location[] = await getLocations(token)
+        const data: Location[] = await getLocations()
         if (!cancelled) {
           setLocations(data)
+          setLastSynced(new Date())
           setError(null)
         }
       } catch {
@@ -45,16 +55,30 @@ export function WarehouseMap(): ReactNode {
     }
 
     load()
-    const interval: ReturnType<typeof setInterval> = setInterval(load, 5000)
+    const interval: ReturnType<typeof setInterval> = setInterval(load, 30000)
     return () => {
       cancelled = true
       clearInterval(interval)
     }
   }, [token, refresh])
 
+  const sorted: Location[] = [...locations].sort(
+    (a, b) => a.row - b.row || a.col.localeCompare(b.col),
+  )
+
+  const rows: Location[][] = []
+  for (let r = 1; r <= 5; r++) {
+    rows.push(sorted.filter((loc) => loc.row === r))
+  }
+
   const byKey: Map<string, Location> = new Map(
     locations.map((loc) => [loc.grid_id, loc]),
   )
+
+  function focusGridCell(id: string): void {
+    const cell = document.querySelector<HTMLElement>(`[data-grid-id="${id}"]`)
+    cell?.focus()
+  }
 
   function handleKeyDown(event: KeyboardEvent<HTMLDivElement>): void {
     const key: string = event.key
@@ -84,15 +108,43 @@ export function WarehouseMap(): ReactNode {
       return
     }
     const nextId: string = gridKey(nextRow, COLS[nextColIndex])
-    const nextCell: HTMLElement | null = event.currentTarget.querySelector(
-      `[data-grid-id="${nextId}"]`,
-    )
-    nextCell?.focus()
+    setActiveId(nextId)
+    focusGridCell(nextId)
   }
 
-  const sorted: Location[] = [...locations].sort(
-    (a, b) => a.row - b.row || a.col.localeCompare(b.col),
-  )
+  function openDetails(loc: Location, cell: HTMLElement): void {
+    setActiveId(loc.grid_id)
+    returnFocusRef.current = cell
+    setSelected(loc)
+  }
+
+  function openLoad(loc: Location, cell: HTMLElement): void {
+    setActiveId(loc.grid_id)
+    returnFocusRef.current = cell
+    setLoadDestination(loc.grid_id)
+    setShowLoad(true)
+  }
+
+  function restoreFocus(): void {
+    returnFocusRef.current?.focus()
+  }
+
+  async function handleUndo(pallet: Pallet, gridId: string): Promise<void> {
+    setToast(null)
+    try {
+      await loadPallet({
+        pallet_number: pallet.pallet_number,
+        barcode: pallet.barcode,
+        item_name: pallet.item_name,
+        quantity: pallet.quantity,
+        destination_grid_id: gridId,
+      })
+      setRefresh((n) => n + 1)
+      setToast({ message: `Pallet ${pallet.pallet_number} restored.` })
+    } catch {
+      setToast({ message: "Could not restore the pallet." })
+    }
+  }
 
   return (
     <div className="map-page">
@@ -100,7 +152,12 @@ export function WarehouseMap(): ReactNode {
 
       {toast !== null && (
         <p className="toast" role="status">
-          {toast}
+          <span>{toast.message}</span>
+          {toast.undo !== undefined && (
+            <button type="button" className="toast-undo" onClick={toast.undo}>
+              Undo
+            </button>
+          )}
           <button
             type="button"
             className="toast-dismiss"
@@ -127,10 +184,36 @@ export function WarehouseMap(): ReactNode {
         </li>
       </ul>
 
-      {error !== null && <p role="alert">{error}</p>}
+      <p className="live-status">
+        <span
+          className={`live-dot${error !== null ? " offline" : ""}`}
+          aria-hidden="true"
+        />
+        {error !== null
+          ? "Offline — retrying every 30 seconds"
+          : lastSynced === null
+            ? "Connecting to warehouse…"
+            : `Live · updated ${lastSynced.toLocaleTimeString()}`}
+      </p>
+
+      {error !== null && (
+        <div className="map-error" role="alert">
+          <span>{error}</span>
+          <button type="button" onClick={() => setRefresh((n) => n + 1)}>
+            Retry now
+          </button>
+        </div>
+      )}
 
       {canOperate && (
         <p className="map-hint">Click a free location to load a pallet.</p>
+      )}
+
+      {!canOperate && (
+        <p className="read-only-badge">
+          Read-only view — your role can inspect pallets but cannot load or
+          unload.
+        </p>
       )}
 
       <div
@@ -139,47 +222,61 @@ export function WarehouseMap(): ReactNode {
         className="grid"
         onKeyDown={handleKeyDown}
       >
-        {sorted.map((loc) => {
-          const isTransfer: boolean = loc.is_transfer_point
-          const isOccupied: boolean = loc.is_occupied
-          const stateClass: string = isTransfer
-            ? "transfer"
-            : isOccupied
-              ? "occupied"
-              : "free"
-          const label: string = isTransfer
-            ? `Location ${loc.grid_id}, transfer point`
-            : isOccupied
-              ? `Location ${loc.grid_id}, occupied by pallet ${loc.pallet?.pallet_number ?? "unknown"}`
-              : `Location ${loc.grid_id}, empty`
-          return (
-            <button
-              key={loc.grid_id}
-              type="button"
-              role="gridcell"
-              data-grid-id={loc.grid_id}
-              className={`cell ${stateClass}`}
-              aria-label={label}
-              onClick={() => {
-                if (loc.is_occupied) {
-                  setSelected(loc)
-                } else if (canOperate && !loc.is_transfer_point) {
-                  setLoadDestination(loc.grid_id)
-                  setShowLoad(true)
-                }
-              }}
-            >
-              <span className="cell-id">{loc.grid_id}</span>
-              <span className="cell-state">
-                {isTransfer
-                  ? "Transfer"
-                  : isOccupied
-                    ? loc.pallet?.pallet_number
-                    : "Empty"}
-              </span>
-            </button>
-          )
-        })}
+        {rows.map((row) => (
+          <div key={row[0].row} role="row" className="grid-row">
+            {row.map((loc) => {
+              const isTransfer: boolean = loc.is_transfer_point
+              const isOccupied: boolean = loc.is_occupied
+              const stateClass: string = isTransfer
+                ? "transfer"
+                : isOccupied
+                  ? "occupied"
+                  : "free"
+              const label: string = isTransfer
+                ? `Location ${loc.grid_id}, transfer point`
+                : isOccupied
+                  ? `Location ${loc.grid_id}, occupied by pallet ${loc.pallet?.pallet_number ?? "unknown"}`
+                  : `Location ${loc.grid_id}, empty`
+              const isReadOnly: boolean =
+                !canOperate && !isTransfer && !isOccupied
+              return (
+                <button
+                  key={loc.grid_id}
+                  type="button"
+                  role="gridcell"
+                  data-grid-id={loc.grid_id}
+                  tabIndex={loc.grid_id === activeId ? 0 : -1}
+                  className={`cell ${stateClass}${isReadOnly ? " readonly" : ""}`}
+                  aria-label={label}
+                  aria-disabled={isReadOnly || undefined}
+                  title={
+                    isOccupied && loc.pallet !== null
+                      ? loc.pallet.pallet_number
+                      : undefined
+                  }
+                  onClick={(event) => {
+                    if (loc.is_occupied) {
+                      openDetails(loc, event.currentTarget)
+                    } else if (canOperate && !loc.is_transfer_point) {
+                      openLoad(loc, event.currentTarget)
+                    } else {
+                      setActiveId(loc.grid_id)
+                    }
+                  }}
+                >
+                  <span className="cell-id">{loc.grid_id}</span>
+                  <span className="cell-state">
+                    {isTransfer
+                      ? "Transfer"
+                      : isOccupied
+                        ? loc.pallet?.pallet_number
+                        : "Empty"}
+                  </span>
+                </button>
+              )
+            })}
+          </div>
+        ))}
       </div>
 
       {selected !== null && selected.pallet !== null && (
@@ -187,11 +284,18 @@ export function WarehouseMap(): ReactNode {
           pallet={selected.pallet}
           locationGridId={selected.grid_id}
           canOperate={canOperate}
-          onClose={() => setSelected(null)}
-          onUnloaded={(palletNumber) => {
+          onClose={() => {
             setSelected(null)
+            restoreFocus()
+          }}
+          onUnloaded={(pallet, gridId) => {
+            setSelected(null)
+            restoreFocus()
             setRefresh((n) => n + 1)
-            setToast(`Pallet ${palletNumber} unloaded.`)
+            setToast({
+              message: `Pallet ${pallet.pallet_number} unloaded.`,
+              undo: () => handleUndo(pallet, gridId),
+            })
           }}
         />
       )}
@@ -200,11 +304,15 @@ export function WarehouseMap(): ReactNode {
         <LoadDialog
           locations={locations}
           initialDestination={loadDestination}
-          onClose={() => setShowLoad(false)}
+          onClose={() => {
+            setShowLoad(false)
+            restoreFocus()
+          }}
           onLoaded={(palletNumber) => {
             setShowLoad(false)
+            restoreFocus()
             setRefresh((n) => n + 1)
-            setToast(`Pallet ${palletNumber} loaded.`)
+            setToast({ message: `Pallet ${palletNumber} loaded.` })
           }}
         />
       )}

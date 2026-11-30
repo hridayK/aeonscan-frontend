@@ -1,29 +1,34 @@
-import { createContext, useContext, useState } from "react"
+import { createContext, useCallback, useContext, useEffect, useState } from "react"
 import type { ReactNode } from "react"
 
-import { login as apiLogin } from "../api/auth"
+import {
+  login as apiLogin,
+  logout as apiLogout,
+  refresh as apiRefresh,
+} from "../api/auth"
+import { setAccessToken, setRefreshHandler } from "../api/client"
 import type { Role } from "../types"
 
 interface AuthUser {
   userId: number
   role: Role
+  username: string
 }
 
 interface AuthContextValue {
   user: AuthUser | null
   token: string | null
+  ready: boolean
   login: (username: string, password: string) => Promise<void>
-  logout: () => void
+  logout: () => Promise<void>
 }
 
 interface JwtPayload {
   role: string
   user_id: number
+  username: string
   exp: number
 }
-
-const ACCESS_KEY: string = "aeonscan_access"
-const REFRESH_KEY: string = "aeonscan_refresh"
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined)
 
@@ -38,33 +43,110 @@ function decodeToken(token: string): AuthUser | null {
     const payload: JwtPayload = JSON.parse(
       base64UrlDecode(token.split(".")[1]),
     ) as JwtPayload
-    return { userId: payload.user_id, role: payload.role as Role }
+    // Verify expiry: a token that has passed its "exp" is treated as absent.
+    if (payload.exp === undefined || payload.exp * 1000 <= Date.now()) {
+      return null
+    }
+    return {
+      userId: payload.user_id,
+      role: payload.role as Role,
+      username: payload.username ?? "",
+    }
+  } catch {
+    return null
+  }
+}
+
+function getExpiryMs(token: string): number | null {
+  try {
+    const payload: { exp?: number } = JSON.parse(
+      base64UrlDecode(token.split(".")[1]),
+    ) as { exp?: number }
+    return payload.exp !== undefined ? payload.exp * 1000 : null
   } catch {
     return null
   }
 }
 
 export function AuthProvider({ children }: { children: ReactNode }): ReactNode {
-  const [token, setToken] = useState<string | null>(() =>
-    localStorage.getItem(ACCESS_KEY),
-  )
-  const user: AuthUser | null = token ? decodeToken(token) : null
+  const [token, setToken] = useState<string | null>(null)
+  const [ready, setReady] = useState<boolean>(false)
+
+  const user: AuthUser | null = token !== null ? decodeToken(token) : null
+
+  const applyToken = useCallback((next: string | null): void => {
+    setAccessToken(next)
+    setToken(next)
+  }, [])
+
+  const doRefresh = useCallback(async (): Promise<boolean> => {
+    try {
+      const access: string = await apiRefresh()
+      applyToken(access)
+      return true
+    } catch {
+      applyToken(null)
+      return false
+    }
+  }, [applyToken])
+
+  // Register the silent-refresh handler used by the API client on a 401.
+  useEffect(() => {
+    setRefreshHandler(doRefresh)
+    return () => setRefreshHandler(null)
+  }, [doRefresh])
+
+  // Silent refresh on load: restore the session from the HttpOnly cookie.
+  useEffect(() => {
+    let cancelled: boolean = false
+    async function bootstrap(): Promise<void> {
+      try {
+        const access: string = await apiRefresh()
+        if (!cancelled) applyToken(access)
+      } catch {
+        if (!cancelled) applyToken(null)
+      } finally {
+        if (!cancelled) setReady(true)
+      }
+    }
+    bootstrap()
+    return () => {
+      cancelled = true
+    }
+  }, [applyToken])
+
+  // Proactively refresh shortly before the access token expires.
+  useEffect(() => {
+    if (token === null) return
+    const expiry: number | null = getExpiryMs(token)
+    if (expiry === null) return
+    const delay: number = expiry - Date.now() - 30_000
+    if (delay <= 0) {
+      void doRefresh()
+      return
+    }
+    const id: ReturnType<typeof setTimeout> = setTimeout(() => {
+      void doRefresh()
+    }, delay)
+    return () => clearTimeout(id)
+  }, [token, doRefresh])
 
   async function login(username: string, password: string): Promise<void> {
     const response = await apiLogin(username, password)
-    localStorage.setItem(ACCESS_KEY, response.access)
-    localStorage.setItem(REFRESH_KEY, response.refresh)
-    setToken(response.access)
+    applyToken(response.access)
   }
 
-  function logout(): void {
-    localStorage.removeItem(ACCESS_KEY)
-    localStorage.removeItem(REFRESH_KEY)
-    setToken(null)
+  async function logout(): Promise<void> {
+    applyToken(null)
+    try {
+      await apiLogout()
+    } catch {
+      // Ignore: the session is already cleared locally.
+    }
   }
 
   return (
-    <AuthContext.Provider value={{ user, token, login, logout }}>
+    <AuthContext.Provider value={{ user, token, ready, login, logout }}>
       {children}
     </AuthContext.Provider>
   )

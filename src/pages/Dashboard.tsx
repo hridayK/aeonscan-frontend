@@ -19,6 +19,8 @@ const ALL_GRID_IDS: string[] = (() => {
   return ids
 })()
 
+const PAGE_SIZE: number = 10
+
 function formatTimestamp(iso: string): string {
   const d: Date = new Date(iso)
   if (Number.isNaN(d.getTime())) return iso
@@ -35,6 +37,10 @@ export function DashboardPage(): ReactNode {
   const [showLocationGrid, setShowLocationGrid] = useState<boolean>(false)
   const [search, setSearch] = useState<string>("")
   const [debouncedSearch, setDebouncedSearch] = useState<string>("")
+  const [userFilter, setUserFilter] = useState<string>("")
+  const [dateFrom, setDateFrom] = useState<string>("")
+  const [dateTo, setDateTo] = useState<string>("")
+  const [page, setPage] = useState<number>(0)
   const [events, setEvents] = useState<PalletEvent[]>([])
   const [eventsError, setEventsError] = useState<string | null>(null)
   const [loadingEvents, setLoadingEvents] = useState<boolean>(false)
@@ -45,7 +51,7 @@ export function DashboardPage(): ReactNode {
     async function load(): Promise<void> {
       if (token === null) return
       try {
-        const data: Stats = await getStats(token)
+        const data: Stats = await getStats()
         if (!cancelled) {
           setStats(data)
           setError(null)
@@ -80,10 +86,13 @@ export function DashboardPage(): ReactNode {
       if (token === null) return
       setLoadingEvents(true)
       try {
-        const data: PalletEvent[] = await getEvents(token, {
+        const data: PalletEvent[] = await getEvents({
           action: action || undefined,
           locations: locations.length > 0 ? locations : undefined,
           search: debouncedSearch || undefined,
+          user: userFilter || undefined,
+          date_from: dateFrom || undefined,
+          date_to: dateTo || undefined,
         })
         if (!cancelled) {
           setEvents(data)
@@ -104,21 +113,62 @@ export function DashboardPage(): ReactNode {
     return () => {
       cancelled = true
     }
-  }, [token, action, locations, debouncedSearch])
+  }, [token, action, locations, debouncedSearch, userFilter, dateFrom, dateTo])
+
+  useEffect(() => {
+    setPage(0)
+  }, [action, locations, debouncedSearch, userFilter, dateFrom, dateTo])
 
   const hasFilters: boolean =
-    action !== "" || locations.length > 0 || search !== ""
+    action !== "" ||
+    locations.length > 0 ||
+    search !== "" ||
+    userFilter !== "" ||
+    dateFrom !== "" ||
+    dateTo !== ""
+
+  const pageCount: number = Math.max(1, Math.ceil(events.length / PAGE_SIZE))
+  const visibleEvents: PalletEvent[] = events.slice(
+    page * PAGE_SIZE,
+    (page + 1) * PAGE_SIZE,
+  )
 
   function clearFilters(): void {
     setAction("")
     setLocations([])
     setSearch("")
+    setUserFilter("")
+    setDateFrom("")
+    setDateTo("")
   }
 
   function toggleLocation(id: string): void {
     setLocations((prev) =>
       prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
     )
+  }
+
+  function exportCsv(): void {
+    const header: string[] = ["Time", "Action", "Pallet", "Location", "User"]
+    const rows: string[][] = events.map((event) => [
+      event.timestamp,
+      event.action,
+      event.pallet_number,
+      event.location_grid_id,
+      event.performed_by ?? "",
+    ])
+    const csv: string = [header, ...rows]
+      .map((row) =>
+        row.map((cell) => `"${cell.replace(/"/g, '""')}"`).join(","),
+      )
+      .join("\n")
+    const blob: Blob = new Blob([csv], { type: "text/csv;charset=utf-8" })
+    const url: string = URL.createObjectURL(blob)
+    const anchor: HTMLAnchorElement = document.createElement("a")
+    anchor.href = url
+    anchor.download = "pallet-events.csv"
+    anchor.click()
+    URL.revokeObjectURL(url)
   }
 
   if (stats === null) {
@@ -172,7 +222,11 @@ export function DashboardPage(): ReactNode {
           aria-label="Occupied and free storage over the past seven days"
         >
           {stats.history.map((point) => (
-            <div className="chart-column" key={point.date}>
+            <div
+              className="chart-column"
+              key={point.date}
+              title={`${point.date}: ${point.occupied_count} occupied, ${point.free_count} free`}
+            >
               <span className="chart-count">{point.occupied_count}</span>
               <div className="chart-bar">
                 <div
@@ -215,7 +269,17 @@ export function DashboardPage(): ReactNode {
       </table>
 
       <section className="events-section" aria-label="Pallet events">
-        <h2>Pallet events</h2>
+        <div className="events-heading">
+          <h2>Pallet events</h2>
+          <button
+            type="button"
+            className="export-button"
+            onClick={exportCsv}
+            disabled={events.length === 0}
+          >
+            Export CSV
+          </button>
+        </div>
 
         <div className="event-filters">
           <label>
@@ -234,7 +298,31 @@ export function DashboardPage(): ReactNode {
             <input
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              placeholder="Pallet number or user"
+              placeholder="Pallet number"
+            />
+          </label>
+          <label>
+            <span>User</span>
+            <input
+              value={userFilter}
+              onChange={(event) => setUserFilter(event.target.value)}
+              placeholder="Username"
+            />
+          </label>
+          <label>
+            <span>From</span>
+            <input
+              type="date"
+              value={dateFrom}
+              onChange={(event) => setDateFrom(event.target.value)}
+            />
+          </label>
+          <label>
+            <span>To</span>
+            <input
+              type="date"
+              value={dateTo}
+              onChange={(event) => setDateTo(event.target.value)}
             />
           </label>
           <button
@@ -289,39 +377,62 @@ export function DashboardPage(): ReactNode {
         ) : events.length === 0 ? (
           <p className="empty">No events match the filters.</p>
         ) : (
-          <div className="event-table-wrap">
-            <table className="event-table">
-              <caption className="visually-hidden">Pallet events</caption>
-              <thead>
-                <tr>
-                  <th scope="col">Time</th>
-                  <th scope="col">Action</th>
-                  <th scope="col">Pallet</th>
-                  <th scope="col">Location</th>
-                  <th scope="col">User</th>
-                </tr>
-              </thead>
-              <tbody>
-                {events.map((event) => (
-                  <tr key={event.id}>
-                    <td className="event-time">
-                      {formatTimestamp(event.timestamp)}
-                    </td>
-                    <td>
-                      <span
-                        className={`event-badge ${event.action.toLowerCase()}`}
-                      >
-                        {event.action === "LOADED" ? "Loaded" : "Unloaded"}
-                      </span>
-                    </td>
-                    <td className="event-pallet">{event.pallet_number}</td>
-                    <td>{event.location_grid_id}</td>
-                    <td>{event.performed_by ?? "—"}</td>
+          <>
+            <div className="event-table-wrap">
+              <table className="event-table">
+                <caption className="visually-hidden">Pallet events</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Time</th>
+                    <th scope="col">Action</th>
+                    <th scope="col">Pallet</th>
+                    <th scope="col">Location</th>
+                    <th scope="col">User</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody>
+                  {visibleEvents.map((event) => (
+                    <tr key={event.id}>
+                      <td className="event-time">
+                        {formatTimestamp(event.timestamp)}
+                      </td>
+                      <td>
+                        <span
+                          className={`event-badge ${event.action.toLowerCase()}`}
+                        >
+                          {event.action === "LOADED" ? "Loaded" : "Unloaded"}
+                        </span>
+                      </td>
+                      <td className="event-pallet">{event.pallet_number}</td>
+                      <td>{event.location_grid_id}</td>
+                      <td>{event.performed_by ?? "—"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            {pageCount > 1 && (
+              <nav className="pagination" aria-label="Events pagination">
+                <button
+                  type="button"
+                  onClick={() => setPage((p) => Math.max(0, p - 1))}
+                  disabled={page === 0}
+                >
+                  Previous
+                </button>
+                <span>
+                  Page {page + 1} of {pageCount}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setPage((p) => Math.min(pageCount - 1, p + 1))}
+                  disabled={page >= pageCount - 1}
+                >
+                  Next
+                </button>
+              </nav>
+            )}
+          </>
         )}
       </section>
     </div>

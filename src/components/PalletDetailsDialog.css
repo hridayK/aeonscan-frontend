@@ -24,3 +24,12 @@
   text-align: right;
   overflow-wrap: anywhere;
 }
+
+.unload-warning {
+  color: var(--danger);
+  background: var(--occupied-bg);
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--radius);
+  font-size: 0.9rem;
+  margin: 0 0 1rem;
+}

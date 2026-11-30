@@ -304,3 +304,33 @@
   opacity: 0.7;
   cursor: not-allowed;
 }
+
+.events-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.5rem;
+}
+
+.events-heading h2 {
+  margin: 0;
+}
+
+.export-button {
+  min-height: 40px;
+}
+
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}
+
+.pagination span {
+  font-size: 0.9rem;
+  color: var(--muted);
+}

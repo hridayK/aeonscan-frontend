@@ -9,22 +9,16 @@ export interface LoadPalletPayload {
   destination_grid_id: string
 }
 
-export async function loadPallet(
-  payload: LoadPalletPayload,
-  token: string,
-): Promise<Pallet> {
+export async function loadPallet(payload: LoadPalletPayload): Promise<Pallet> {
   return apiFetch<Pallet>("/api/pallets/load/", {
     method: "POST",
     body: JSON.stringify(payload),
-  }, token)
+  })
 }
 
-export async function unloadPallet(
-  locationGridId: string,
-  token: string,
-): Promise<void> {
+export async function unloadPallet(locationGridId: string): Promise<void> {
   await apiFetch<{ detail: string }>("/api/pallets/unload/", {
     method: "POST",
     body: JSON.stringify({ location_grid_id: locationGridId }),
-  }, token)
+  })
 }

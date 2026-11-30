@@ -62,3 +62,22 @@
   font-size: 0.8rem;
   color: var(--muted);
 }
+
+.required {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.dialog-error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--danger);
+  font-size: 0.9rem;
+}
+
+.barcode-field:focus-within {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}

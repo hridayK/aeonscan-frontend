@@ -32,6 +32,7 @@ export function DashboardPage(): ReactNode {
 
   const [action, setAction] = useState<string>("")
   const [locations, setLocations] = useState<string[]>([])
+  const [showLocationGrid, setShowLocationGrid] = useState<boolean>(false)
   const [search, setSearch] = useState<string>("")
   const [debouncedSearch, setDebouncedSearch] = useState<string>("")
   const [events, setEvents] = useState<PalletEvent[]>([])
@@ -236,6 +237,17 @@ export function DashboardPage(): ReactNode {
               placeholder="Pallet number or user"
             />
           </label>
+          <button
+            type="button"
+            className="location-toggle"
+            aria-expanded={showLocationGrid}
+            onClick={() => setShowLocationGrid((v) => !v)}
+          >
+            Location
+            {locations.length > 0 && (
+              <span className="location-count">{locations.length}</span>
+            )}
+          </button>
           {hasFilters && (
             <button type="button" className="clear-filters" onClick={clearFilters}>
               Clear
@@ -243,33 +255,32 @@ export function DashboardPage(): ReactNode {
           )}
         </div>
 
-        <fieldset className="location-filter">
-          <legend>
-            Location
-            {locations.length > 0 ? ` (${locations.length})` : ""}
-          </legend>
-          <div className="location-grid">
-            {ALL_GRID_IDS.map((id) => {
-              const isA1: boolean = id === "A1"
-              const selected: boolean = locations.includes(id)
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  className={`location-cell${selected ? " selected" : ""}${
-                    isA1 ? " transfer" : ""
-                  }`}
-                  disabled={isA1}
-                  aria-pressed={selected}
-                  aria-label={`Location ${id}${isA1 ? ", transfer point" : ""}`}
-                  onClick={() => toggleLocation(id)}
-                >
-                  {id}
-                </button>
-              )
-            })}
-          </div>
-        </fieldset>
+        {showLocationGrid && (
+          <fieldset className="location-filter">
+            <legend>Select locations</legend>
+            <div className="location-grid">
+              {ALL_GRID_IDS.map((id) => {
+                const isA1: boolean = id === "A1"
+                const selected: boolean = locations.includes(id)
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    className={`location-cell${selected ? " selected" : ""}${
+                      isA1 ? " transfer" : ""
+                    }`}
+                    disabled={isA1}
+                    aria-pressed={selected}
+                    aria-label={`Location ${id}${isA1 ? ", transfer point" : ""}`}
+                    onClick={() => toggleLocation(id)}
+                  >
+                    {id}
+                  </button>
+                )
+              })}
+            </div>
+          </fieldset>
+        )}
 
         {eventsError !== null && <p role="alert">{eventsError}</p>}
 

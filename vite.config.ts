@@ -8,4 +8,8 @@ export default defineConfig({
     apply: 'serve',
   },
   plugins: [react()],
+  server: {
+    host: process.env.HOST || undefined,
+    port: process.env.PORT ? Number(process.env.PORT) : undefined,
+  },
 })

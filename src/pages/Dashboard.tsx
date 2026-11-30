@@ -9,12 +9,11 @@ import "./Dashboard.css"
 
 const COLS: string[] = ["A", "B", "C", "D", "E"]
 
-const GRID_IDS: string[] = (() => {
+const ALL_GRID_IDS: string[] = (() => {
   const ids: string[] = []
   for (let row = 1; row <= 5; row++) {
     for (const col of COLS) {
-      const id: string = `${col}${row}`
-      if (id !== "A1") ids.push(id)
+      ids.push(`${col}${row}`)
     }
   }
   return ids
@@ -32,7 +31,7 @@ export function DashboardPage(): ReactNode {
   const [error, setError] = useState<string | null>(null)
 
   const [action, setAction] = useState<string>("")
-  const [location, setLocation] = useState<string>("")
+  const [locations, setLocations] = useState<string[]>([])
   const [search, setSearch] = useState<string>("")
   const [debouncedSearch, setDebouncedSearch] = useState<string>("")
   const [events, setEvents] = useState<PalletEvent[]>([])
@@ -82,7 +81,7 @@ export function DashboardPage(): ReactNode {
       try {
         const data: PalletEvent[] = await getEvents(token, {
           action: action || undefined,
-          location: location || undefined,
+          locations: locations.length > 0 ? locations : undefined,
           search: debouncedSearch || undefined,
         })
         if (!cancelled) {
@@ -104,14 +103,21 @@ export function DashboardPage(): ReactNode {
     return () => {
       cancelled = true
     }
-  }, [token, action, location, debouncedSearch])
+  }, [token, action, locations, debouncedSearch])
 
-  const hasFilters: boolean = action !== "" || location !== "" || search !== ""
+  const hasFilters: boolean =
+    action !== "" || locations.length > 0 || search !== ""
 
   function clearFilters(): void {
     setAction("")
-    setLocation("")
+    setLocations([])
     setSearch("")
+  }
+
+  function toggleLocation(id: string): void {
+    setLocations((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
+    )
   }
 
   if (stats === null) {
@@ -222,20 +228,6 @@ export function DashboardPage(): ReactNode {
               <option value="UNLOADED">Unloaded</option>
             </select>
           </label>
-          <label>
-            <span>Location</span>
-            <select
-              value={location}
-              onChange={(event) => setLocation(event.target.value)}
-            >
-              <option value="">All</option>
-              {GRID_IDS.map((id) => (
-                <option key={id} value={id}>
-                  {id}
-                </option>
-              ))}
-            </select>
-          </label>
           <label className="event-search">
             <span>Search</span>
             <input
@@ -250,6 +242,34 @@ export function DashboardPage(): ReactNode {
             </button>
           )}
         </div>
+
+        <fieldset className="location-filter">
+          <legend>
+            Location
+            {locations.length > 0 ? ` (${locations.length})` : ""}
+          </legend>
+          <div className="location-grid">
+            {ALL_GRID_IDS.map((id) => {
+              const isA1: boolean = id === "A1"
+              const selected: boolean = locations.includes(id)
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  className={`location-cell${selected ? " selected" : ""}${
+                    isA1 ? " transfer" : ""
+                  }`}
+                  disabled={isA1}
+                  aria-pressed={selected}
+                  aria-label={`Location ${id}${isA1 ? ", transfer point" : ""}`}
+                  onClick={() => toggleLocation(id)}
+                >
+                  {id}
+                </button>
+              )
+            })}
+          </div>
+        </fieldset>
 
         {eventsError !== null && <p role="alert">{eventsError}</p>}
 

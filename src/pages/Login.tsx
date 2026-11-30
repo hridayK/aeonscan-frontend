@@ -3,6 +3,7 @@ import type { FormEvent, ReactNode } from "react"
 import { useNavigate } from "react-router-dom"
 
 import { useAuth } from "../auth/AuthContext"
+import "./Login.css"
 
 export function Login(): ReactNode {
   const { login } = useAuth()
@@ -23,25 +24,31 @@ export function Login(): ReactNode {
   }
 
   return (
-    <form onSubmit={handleSubmit}>
+    <form className="login-page" onSubmit={handleSubmit}>
       <h1>Log in</h1>
       <label>
-        Username
+        <span>Username</span>
         <input
           value={username}
           onChange={(event) => setUsername(event.target.value)}
+          autoComplete="username"
+          required
         />
       </label>
       <label>
-        Password
+        <span>Password</span>
         <input
           type="password"
           value={password}
           onChange={(event) => setPassword(event.target.value)}
+          autoComplete="current-password"
+          required
         />
       </label>
       {error !== null && <p role="alert">{error}</p>}
-      <button type="submit">Log in</button>
+      <button type="submit" className="primary">
+        Log in
+      </button>
     </form>
   )
 }

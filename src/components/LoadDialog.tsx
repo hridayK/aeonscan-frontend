@@ -1,4 +1,4 @@
-import { useRef, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import type { FormEvent, KeyboardEvent, ReactNode } from "react"
 
 import { ApiError } from "../api/client"
@@ -6,6 +6,7 @@ import { loadPallet } from "../api/pallets"
 import type { LoadPalletPayload } from "../api/pallets"
 import { useAuth } from "../auth/AuthContext"
 import type { Location } from "../types"
+import "./Dialog.css"
 import "./LoadDialog.css"
 
 interface LoadDialogProps {
@@ -54,6 +55,10 @@ export function LoadDialog({
   const [submitting, setSubmitting] = useState<boolean>(false)
   const [showInfo, setShowInfo] = useState<boolean>(false)
   const [palletNumber, setPalletNumber] = useState<string>("")
+
+  useEffect(() => {
+    dialogRef.current?.focus()
+  }, [])
 
   const freeLocations: Location[] = locations.filter(
     (loc) => !loc.is_transfer_point && !loc.is_occupied,
@@ -118,6 +123,7 @@ export function LoadDialog({
         role="dialog"
         aria-modal="true"
         aria-labelledby="load-title"
+        tabIndex={-1}
         className="dialog"
         onKeyDown={handleKeyDown}
         onMouseDown={(event) => event.stopPropagation()}
@@ -199,7 +205,7 @@ export function LoadDialog({
           </label>
           {error !== null && <p role="alert">{error}</p>}
           <div className="dialog-actions">
-            <button type="submit" disabled={submitting}>
+            <button type="submit" className="primary" disabled={submitting}>
               Load
             </button>
             <button type="button" onClick={onClose}>

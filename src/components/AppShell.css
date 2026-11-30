@@ -6,49 +6,53 @@
 
 .app-header {
   display: flex;
-  justify-content: space-between;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 1rem;
-  padding: 0.75rem 1rem;
-  border-bottom: 1px solid #e5e4e7;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  padding: 0.6rem 1rem;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
 }
 
-.app-header nav {
+.app-nav {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.25rem;
 }
 
-.app-header nav a {
-  padding: 0.4rem 0.75rem;
-  border-radius: 4px;
+.app-nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 0.75rem;
+  border-radius: var(--radius);
   text-decoration: none;
-  color: #08060d;
+  color: var(--text-strong);
   font-size: 0.95rem;
 }
 
-.app-header nav a:hover {
-  background: #f0eef4;
+.app-nav a:hover {
+  background: var(--surface-alt);
 }
 
-.app-header nav a.active {
-  background: #aa3bff;
-  color: #fff;
+.app-nav a.active {
+  background: var(--accent);
+  color: var(--accent-contrast);
 }
 
-.logout-button {
-  font: inherit;
-  font-size: 0.95rem;
-  padding: 0.4rem 0.75rem;
-  border: 1px solid #ccc;
-  border-radius: 4px;
-  background: #fff;
-  cursor: pointer;
+.app-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
 }
 
-.logout-button:hover {
-  background: #f0eef4;
+.app-actions select,
+.app-actions button {
+  min-height: 44px;
 }
 
 .app-main {
   flex: 1;
+  width: 100%;
 }

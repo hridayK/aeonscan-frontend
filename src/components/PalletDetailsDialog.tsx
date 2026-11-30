@@ -1,9 +1,10 @@
-import { useRef, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import type { KeyboardEvent, ReactNode } from "react"
 
 import { unloadPallet } from "../api/pallets"
 import { useAuth } from "../auth/AuthContext"
 import type { Pallet } from "../types"
+import "./Dialog.css"
 import "./PalletDetailsDialog.css"
 
 interface PalletDetailsDialogProps {
@@ -25,6 +26,10 @@ export function PalletDetailsDialog({
   const dialogRef = useRef<HTMLDivElement>(null)
   const [submitting, setSubmitting] = useState<boolean>(false)
   const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    dialogRef.current?.focus()
+  }, [])
 
   async function handleUnload(): Promise<void> {
     if (token === null) return
@@ -71,6 +76,7 @@ export function PalletDetailsDialog({
         role="dialog"
         aria-modal="true"
         aria-labelledby="details-title"
+        tabIndex={-1}
         className="dialog"
         onKeyDown={handleKeyDown}
         onMouseDown={(event) => event.stopPropagation()}
@@ -101,7 +107,12 @@ export function PalletDetailsDialog({
         {error !== null && <p role="alert">{error}</p>}
         <div className="dialog-actions">
           {canOperate && (
-            <button type="button" onClick={handleUnload} disabled={submitting}>
+            <button
+              type="button"
+              className="danger"
+              onClick={handleUnload}
+              disabled={submitting}
+            >
               Unload
             </button>
           )}

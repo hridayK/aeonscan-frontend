@@ -9,34 +9,37 @@ import { DashboardPage } from "./pages/Dashboard"
 import { Login } from "./pages/Login"
 import { WarehouseMap } from "./pages/Map"
 import { ShuttlePage } from "./pages/Shuttle"
+import { ThemeProvider } from "./theme/ThemeContext"
 
 export default function App(): ReactNode {
   return (
     <BrowserRouter>
-      <AuthProvider>
-        <Routes>
-          <Route path="/login" element={<Login />} />
-          <Route
-            element={
-              <ProtectedRoute>
-                <AppShell />
-              </ProtectedRoute>
-            }
-          >
-            <Route path="/" element={<WarehouseMap />} />
-            <Route path="/shuttle" element={<ShuttlePage />} />
+      <ThemeProvider>
+        <AuthProvider>
+          <Routes>
+            <Route path="/login" element={<Login />} />
             <Route
-              path="/dashboard"
               element={
-                <RequireRole roles={["ADMIN", "AUDITOR"]}>
-                  <DashboardPage />
-                </RequireRole>
+                <ProtectedRoute>
+                  <AppShell />
+                </ProtectedRoute>
               }
-            />
-          </Route>
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
-      </AuthProvider>
+            >
+              <Route path="/" element={<WarehouseMap />} />
+              <Route path="/shuttle" element={<ShuttlePage />} />
+              <Route
+                path="/dashboard"
+                element={
+                  <RequireRole roles={["ADMIN", "AUDITOR"]}>
+                    <DashboardPage />
+                  </RequireRole>
+                }
+              />
+            </Route>
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </AuthProvider>
+      </ThemeProvider>
     </BrowserRouter>
   )
 }

@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useState } from "rea
 import type { ReactNode } from "react"
 
 import {
+  getUserAccess,
   login as apiLogin,
   logout as apiLogout,
   refresh as apiRefresh,
@@ -71,13 +72,35 @@ function getExpiryMs(token: string): number | null {
 export function AuthProvider({ children }: { children: ReactNode }): ReactNode {
   const [token, setToken] = useState<string | null>(null)
   const [ready, setReady] = useState<boolean>(false)
+  const [sessionUser, setSessionUser] = useState<AuthUser | null>(null)
 
-  const user: AuthUser | null = token !== null ? decodeToken(token) : null
+  const tokenUser: AuthUser | null = token !== null ? decodeToken(token) : null
+  // The live user from the server wins over the role baked into the JWT.
+  const user: AuthUser | null = sessionUser ?? tokenUser
 
   const applyToken = useCallback((next: string | null): void => {
     setAccessToken(next)
     setToken(next)
   }, [])
+
+  const syncUser = useCallback(async (): Promise<boolean> => {
+    try {
+      const access = await getUserAccess()
+      if (!access.is_active) {
+        setSessionUser(null)
+        applyToken(null)
+        return false
+      }
+      setSessionUser({
+        userId: access.user_id,
+        username: access.username,
+        role: access.role as Role,
+      })
+      return true
+    } catch {
+      return false
+    }
+  }, [applyToken])
 
   const doRefresh = useCallback(async (): Promise<boolean> => {
     try {
@@ -102,7 +125,10 @@ export function AuthProvider({ children }: { children: ReactNode }): ReactNode {
     async function bootstrap(): Promise<void> {
       try {
         const access: string = await apiRefresh()
-        if (!cancelled) applyToken(access)
+        if (!cancelled) {
+          applyToken(access)
+          await syncUser()
+        }
       } catch {
         if (!cancelled) applyToken(null)
       } finally {
@@ -113,7 +139,7 @@ export function AuthProvider({ children }: { children: ReactNode }): ReactNode {
     return () => {
       cancelled = true
     }
-  }, [applyToken])
+  }, [applyToken, syncUser])
 
   // Proactively refresh shortly before the access token expires.
   useEffect(() => {
@@ -131,13 +157,34 @@ export function AuthProvider({ children }: { children: ReactNode }): ReactNode {
     return () => clearTimeout(id)
   }, [token, doRefresh])
 
+  // Keep the visible role and active state in sync with the server.
+  useEffect(() => {
+    if (!ready || token === null) return
+    const check = (): void => {
+      void syncUser()
+    }
+    const interval: ReturnType<typeof setInterval> = setInterval(check, 30000)
+    const onVisible = (): void => {
+      if (document.visibilityState === "visible") check()
+    }
+    window.addEventListener("focus", check)
+    document.addEventListener("visibilitychange", onVisible)
+    return () => {
+      clearInterval(interval)
+      window.removeEventListener("focus", check)
+      document.removeEventListener("visibilitychange", onVisible)
+    }
+  }, [ready, token, syncUser])
+
   async function login(username: string, password: string): Promise<void> {
     const response = await apiLogin(username, password)
     applyToken(response.access)
+    await syncUser()
   }
 
   async function logout(): Promise<void> {
     applyToken(null)
+    setSessionUser(null)
     try {
       await apiLogout()
     } catch {

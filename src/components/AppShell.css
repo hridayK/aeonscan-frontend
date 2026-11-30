@@ -25,6 +25,7 @@
 .app-nav button {
   display: inline-flex;
   align-items: center;
+  gap: 0.45rem;
   min-height: 44px;
   padding: 0 0.75rem;
   border-radius: var(--radius);
@@ -52,9 +53,47 @@
   gap: 0.5rem;
 }
 
-.app-actions select,
 .app-actions button {
-  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 40px;
+}
+
+.theme-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface-alt);
+}
+
+.theme-switch button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 32px;
+  padding: 0 0.6rem;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.82rem;
+  box-shadow: none;
+}
+
+.theme-switch button:hover {
+  background: var(--surface);
+  color: var(--text-strong);
+}
+
+.theme-switch button.active {
+  background: var(--surface);
+  color: var(--text-strong);
+  font-weight: 600;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
 }
 
 .app-main {
@@ -68,6 +107,17 @@
   gap: 0.4rem;
   min-height: 44px;
   padding: 0 0.25rem;
+}
+
+.user-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--accent-bg);
+  color: var(--accent);
 }
 
 .user-name {
@@ -98,4 +148,31 @@
 .role-badge.technician {
   background: var(--transfer-bg);
   color: var(--transfer-fg);
+}
+
+@media (max-width: 720px) {
+  .app-actions {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
+  .theme-switch button {
+    width: 36px;
+    justify-content: center;
+    padding: 0;
+  }
+
+  .theme-switch button span {
+    display: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .user-chip {
+    gap: 0.25rem;
+  }
+
+  .user-avatar {
+    display: none;
+  }
 }

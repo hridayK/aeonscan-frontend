@@ -4,6 +4,7 @@ import type { ReactNode } from "react"
 import { getEvents } from "../api/events"
 import { getStats } from "../api/stats"
 import { useAuth } from "../auth/AuthContext"
+import { Icon, type IconName } from "../components/Icon"
 import type { PalletEvent, Stats } from "../types"
 import "./Dashboard.css"
 
@@ -25,6 +26,33 @@ function formatTimestamp(iso: string): string {
   const d: Date = new Date(iso)
   if (Number.isNaN(d.getTime())) return iso
   return d.toLocaleString()
+}
+
+function StatCard({
+  icon,
+  label,
+  value,
+  tone,
+  meta,
+}: {
+  icon: IconName
+  label: string
+  value: number
+  tone: "occupied" | "free" | "neutral"
+  meta: string
+}): ReactNode {
+  return (
+    <div className={`stat-card ${tone}`}>
+      <div className="stat-card-top">
+        <span className={`stat-icon ${tone}`}>
+          <Icon name={icon} size={18} />
+        </span>
+        <span className="stat-label">{label}</span>
+      </div>
+      <span className="stat-value">{value}</span>
+      <span className="stat-meta">{meta}</span>
+    </div>
+  )
 }
 
 export function DashboardPage(): ReactNode {
@@ -181,31 +209,64 @@ export function DashboardPage(): ReactNode {
     )
   }
 
+  const occupiedPercent: number =
+    stats.capacity > 0
+      ? Math.round((stats.current_occupied / stats.capacity) * 100)
+      : 0
+  const freePercent: number =
+    stats.capacity > 0
+      ? Math.round((stats.current_free / stats.capacity) * 100)
+      : 0
+
   return (
     <div className="dashboard-page">
-      <h1>Dashboard</h1>
+      <div className="dashboard-header">
+        <div>
+          <h1>Dashboard</h1>
+          <p className="page-subtitle">
+            Warehouse occupancy and pallet activity
+          </p>
+        </div>
+        <span className="live-indicator">
+          <span className="live-dot" aria-hidden="true" />
+          Live data
+        </span>
+      </div>
 
       {error !== null && <p role="alert">{error}</p>}
 
       <section className="stat-cards" aria-label="Current occupancy">
-        <div className="stat-card">
-          <span className="stat-value">{stats.current_occupied}</span>
-          <span className="stat-label">Occupied</span>
-        </div>
-        <div className="stat-card">
-          <span className="stat-value">{stats.current_free}</span>
-          <span className="stat-label">Free</span>
-        </div>
-        <div className="stat-card">
-          <span className="stat-value">{stats.capacity}</span>
-          <span className="stat-label">Capacity</span>
-        </div>
+        <StatCard
+          icon="box"
+          label="Occupied"
+          value={stats.current_occupied}
+          tone="occupied"
+          meta={`${occupiedPercent}% of capacity in use`}
+        />
+        <StatCard
+          icon="grid"
+          label="Free"
+          value={stats.current_free}
+          tone="free"
+          meta={`${freePercent}% of capacity available`}
+        />
+        <StatCard
+          icon="layers"
+          label="Capacity"
+          value={stats.capacity}
+          tone="neutral"
+          meta="Total storage positions"
+        />
       </section>
 
-      <section aria-label="Occupancy over the past seven days">
-        <h2>Past seven days</h2>
+      <section
+        className="panel chart-panel"
+        aria-label="Occupancy over the past seven days"
+      >
+        <div className="panel-heading">
+          <h2>Past seven days</h2>
 
-        <ul className="chart-legend" aria-label="Chart legend">
+          <ul className="chart-legend" aria-label="Chart legend">
           <li>
             <span className="swatch occupied" aria-hidden="true" />
             Occupied
@@ -214,7 +275,8 @@ export function DashboardPage(): ReactNode {
             <span className="swatch free" aria-hidden="true" />
             Free
           </li>
-        </ul>
+          </ul>
+        </div>
 
         <div
           className="chart"
@@ -268,15 +330,19 @@ export function DashboardPage(): ReactNode {
         </tbody>
       </table>
 
-      <section className="events-section" aria-label="Pallet events">
+      <section className="panel events-section" aria-label="Pallet events">
         <div className="events-heading">
-          <h2>Pallet events</h2>
+          <div>
+            <h2>Pallet events</h2>
+            <p className="section-subtitle">Recent load and unload activity</p>
+          </div>
           <button
             type="button"
             className="export-button"
             onClick={exportCsv}
             disabled={events.length === 0}
           >
+            <Icon name="download" size={16} />
             Export CSV
           </button>
         </div>
@@ -295,11 +361,14 @@ export function DashboardPage(): ReactNode {
           </label>
           <label className="event-search">
             <span>Search</span>
-            <input
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              placeholder="Pallet number"
-            />
+            <span className="filter-field">
+              <Icon name="search" size={16} />
+              <input
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                placeholder="Pallet number"
+              />
+            </span>
           </label>
           <label>
             <span>User</span>
@@ -331,6 +400,7 @@ export function DashboardPage(): ReactNode {
             aria-expanded={showLocationGrid}
             onClick={() => setShowLocationGrid((v) => !v)}
           >
+            <Icon name="filter" size={16} />
             Location
             {locations.length > 0 && (
               <span className="location-count">{locations.length}</span>
@@ -338,6 +408,7 @@ export function DashboardPage(): ReactNode {
           </button>
           {hasFilters && (
             <button type="button" className="clear-filters" onClick={clearFilters}>
+              <Icon name="close" size={16} />
               Clear
             </button>
           )}
@@ -400,6 +471,10 @@ export function DashboardPage(): ReactNode {
                         <span
                           className={`event-badge ${event.action.toLowerCase()}`}
                         >
+                          <Icon
+                            name={event.action === "LOADED" ? "arrowUp" : "arrowDown"}
+                            size={13}
+                          />
                           {event.action === "LOADED" ? "Loaded" : "Unloaded"}
                         </span>
                       </td>
@@ -418,6 +493,7 @@ export function DashboardPage(): ReactNode {
                   onClick={() => setPage((p) => Math.max(0, p - 1))}
                   disabled={page === 0}
                 >
+                  <Icon name="chevronLeft" size={16} />
                   Previous
                 </button>
                 <span>
@@ -429,6 +505,7 @@ export function DashboardPage(): ReactNode {
                   disabled={page >= pageCount - 1}
                 >
                   Next
+                  <Icon name="chevronRight" size={16} />
                 </button>
               </nav>
             )}

@@ -69,15 +69,21 @@
   margin: 0.5rem 0;
 }
 
+.toast-undo,
+.toast-dismiss {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
 .toast-dismiss {
   margin-left: auto;
   border: none;
   background: none;
   cursor: pointer;
-  font-size: 1.3rem;
   line-height: 1;
   color: inherit;
-  padding: 0 0.25rem;
+  padding: 0.25rem;
 }
 
 .toast-undo {

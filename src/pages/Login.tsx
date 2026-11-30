@@ -3,6 +3,7 @@ import type { FormEvent, ReactNode } from "react"
 import { useNavigate } from "react-router-dom"
 
 import { useAuth } from "../auth/AuthContext"
+import { Icon } from "../components/Icon"
 import "./Login.css"
 
 export function Login(): ReactNode {
@@ -44,17 +45,21 @@ export function Login(): ReactNode {
           <h1>Log in</h1>
           <label>
             <span>Username (required)</span>
-            <input
-              value={username}
-              onChange={(event) => setUsername(event.target.value)}
-              autoComplete="username"
-              aria-describedby={error !== null ? "login-error" : undefined}
-              required
-            />
+            <span className="field-with-icon">
+              <Icon name="user" size={17} />
+              <input
+                value={username}
+                onChange={(event) => setUsername(event.target.value)}
+                autoComplete="username"
+                aria-describedby={error !== null ? "login-error" : undefined}
+                required
+              />
+            </span>
           </label>
           <label>
             <span>Password (required)</span>
-            <span className="password-field">
+            <span className="field-with-icon">
+              <Icon name="lock" size={17} />
               <input
                 type={showPassword ? "text" : "password"}
                 value={password}
@@ -67,10 +72,11 @@ export function Login(): ReactNode {
                 type="button"
                 className="password-toggle"
                 aria-label={showPassword ? "Hide password" : "Show password"}
+                title={showPassword ? "Hide password" : "Show password"}
                 aria-pressed={showPassword}
                 onClick={() => setShowPassword((v) => !v)}
               >
-                {showPassword ? "Hide" : "Show"}
+                <Icon name={showPassword ? "eyeOff" : "eye"} size={18} />
               </button>
             </span>
           </label>

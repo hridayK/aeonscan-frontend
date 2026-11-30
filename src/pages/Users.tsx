@@ -4,6 +4,7 @@ import type { FormEvent, ReactNode } from "react"
 import { createUser, getUsers, toggleUserActive, updateUser } from "../api/users"
 import type { CreateUserPayload } from "../api/users"
 import { useAuth } from "../auth/AuthContext"
+import { Icon } from "../components/Icon"
 import type { Role, User } from "../types"
 import "./Users.css"
 
@@ -120,6 +121,7 @@ export function UsersPage(): ReactNode {
             </select>
           </label>
           <button type="submit" className="primary" disabled={creating}>
+            <Icon name="plus" size={16} />
             {creating ? "Creating…" : "Create"}
           </button>
         </form>
@@ -171,6 +173,7 @@ export function UsersPage(): ReactNode {
                       onClick={() => handleToggleActive(u.id)}
                       disabled={u.id === currentUser?.userId}
                     >
+                      <Icon name={u.is_active ? "pause" : "play"} size={14} />
                       {u.is_active ? "Deactivate" : "Reactivate"}
                     </button>
                   </td>

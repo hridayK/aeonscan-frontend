@@ -3,6 +3,7 @@ import type { KeyboardEvent, ReactNode } from "react"
 
 import { getShuttle } from "../api/shuttle"
 import { useAuth } from "../auth/AuthContext"
+import { Icon } from "./Icon"
 import type { Shuttle, ShuttleStatus } from "../types"
 import "./Dialog.css"
 import "./ShuttleDialog.css"
@@ -90,6 +91,15 @@ export function ShuttleDialog({ onClose }: ShuttleDialogProps): ReactNode {
         onKeyDown={handleKeyDown}
         onMouseDown={(event) => event.stopPropagation()}
       >
+        <button
+          type="button"
+          className="dialog-close"
+          aria-label="Close dialog"
+          title="Close dialog"
+          onClick={onClose}
+        >
+          <Icon name="close" size={18} />
+        </button>
         <h2 id="shuttle-title">Shuttle status</h2>
 
         {error !== null && <p role="alert">{error}</p>}
@@ -97,11 +107,17 @@ export function ShuttleDialog({ onClose }: ShuttleDialogProps): ReactNode {
         {shuttle !== null && (
           <dl className="shuttle-list">
             <div className="shuttle-row">
-              <dt>Identifier</dt>
+              <dt>
+                <Icon name="shuttle" size={15} />
+                Identifier
+              </dt>
               <dd>{shuttle.id}</dd>
             </div>
             <div className="shuttle-row">
-              <dt>Status</dt>
+              <dt>
+                <Icon name="activity" size={15} />
+                Status
+              </dt>
               <dd>
                 <span
                   className={`status-badge ${shuttle.status.toLowerCase()}`}
@@ -111,7 +127,10 @@ export function ShuttleDialog({ onClose }: ShuttleDialogProps): ReactNode {
               </dd>
             </div>
             <div className="shuttle-row">
-              <dt>Battery</dt>
+              <dt>
+                <Icon name="battery" size={15} />
+                Battery
+              </dt>
               <dd className="battery">
                 <meter
                   min={0}
@@ -127,12 +146,6 @@ export function ShuttleDialog({ onClose }: ShuttleDialogProps): ReactNode {
             </div>
           </dl>
         )}
-
-        <div className="dialog-actions">
-          <button type="button" onClick={onClose}>
-            Close
-          </button>
-        </div>
       </div>
     </div>
   )

@@ -4,6 +4,7 @@ import type { KeyboardEvent, ReactNode } from "react"
 import { getLocations } from "../api/locations"
 import { loadPallet } from "../api/pallets"
 import { useAuth } from "../auth/AuthContext"
+import { Icon } from "../components/Icon"
 import { LoadDialog } from "../components/LoadDialog"
 import { PalletDetailsDialog } from "../components/PalletDetailsDialog"
 import type { Location, Pallet } from "../types"
@@ -154,6 +155,7 @@ export function WarehouseMap(): ReactNode {
           <span>{toast.message}</span>
           {toast.undo !== undefined && (
             <button type="button" className="toast-undo" onClick={toast.undo}>
+              <Icon name="undo" size={14} />
               Undo
             </button>
           )}
@@ -161,9 +163,10 @@ export function WarehouseMap(): ReactNode {
             type="button"
             className="toast-dismiss"
             aria-label="Dismiss"
+            title="Dismiss"
             onClick={() => setToast(null)}
           >
-            ×
+            <Icon name="close" size={14} />
           </button>
         </p>
       )}
@@ -199,6 +202,7 @@ export function WarehouseMap(): ReactNode {
         <div className="map-error" role="alert">
           <span>{error}</span>
           <button type="button" onClick={() => setRefresh((n) => n + 1)}>
+            <Icon name="refresh" size={15} />
             Retry now
           </button>
         </div>

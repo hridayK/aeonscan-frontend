@@ -10,6 +10,7 @@
 }
 
 .dialog {
+  position: relative;
   background: var(--surface);
   color: var(--text);
   padding: 1.5rem;
@@ -21,11 +22,42 @@
   box-shadow: var(--shadow);
 }
 
+.dialog h2 {
+  padding-right: 40px;
+}
+
+.dialog-close {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+}
+
+.dialog-close:hover {
+  background: var(--surface-alt);
+  color: var(--text-strong);
+}
+
 .dialog-actions {
   display: flex;
   gap: 0.5rem;
   justify-content: flex-end;
   flex-wrap: wrap;
+}
+
+.dialog-actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
 
 @media (max-width: 480px) {

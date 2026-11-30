@@ -5,6 +5,7 @@ import { ApiError } from "../api/client"
 import { loadPallet } from "../api/pallets"
 import type { LoadPalletPayload } from "../api/pallets"
 import { useAuth } from "../auth/AuthContext"
+import { Icon } from "./Icon"
 import type { Location } from "../types"
 import "./Dialog.css"
 import "./LoadDialog.css"
@@ -14,29 +15,6 @@ interface LoadDialogProps {
   initialDestination?: string
   onClose: () => void
   onLoaded: (palletNumber: string) => void
-}
-
-function BarcodeIcon(): ReactNode {
-  return (
-    <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
-      <rect x="2" y="4" width="2" height="16" />
-      <rect x="6" y="4" width="1" height="16" />
-      <rect x="9" y="4" width="3" height="16" />
-      <rect x="14" y="4" width="1" height="16" />
-      <rect x="17" y="4" width="2" height="16" />
-      <rect x="21" y="4" width="1" height="16" />
-    </svg>
-  )
-}
-
-function InfoIcon(): ReactNode {
-  return (
-    <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
-      <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" strokeWidth="2" />
-      <line x1="12" y1="11" x2="12" y2="17" stroke="currentColor" strokeWidth="2" />
-      <circle cx="12" cy="7.5" r="1.3" fill="currentColor" />
-    </svg>
-  )
 }
 
 export function LoadDialog({
@@ -133,6 +111,16 @@ export function LoadDialog({
         onKeyDown={handleKeyDown}
         onMouseDown={(event) => event.stopPropagation()}
       >
+        <button
+          type="button"
+          className="dialog-close"
+          aria-label="Close dialog"
+          title="Close dialog"
+          disabled={submitting}
+          onClick={onClose}
+        >
+          <Icon name="close" size={18} />
+        </button>
         <h2 id="load-title">Load Pallet</h2>
         <form ref={formRef} onSubmit={handleSubmit}>
           <label>
@@ -145,7 +133,7 @@ export function LoadDialog({
                 aria-expanded={showInfo}
                 onClick={() => setShowInfo((v) => !v)}
               >
-                <InfoIcon />
+                <Icon name="info" size={16} />
               </button>
             </span>
             <input
@@ -166,7 +154,7 @@ export function LoadDialog({
               Barcode <span className="required">(required)</span>
             </span>
             <span className="barcode-field">
-              <BarcodeIcon />
+              <Icon name="barcode" size={20} />
               <input
                 value={barcode}
                 onChange={(event) => setBarcode(event.target.value)}
@@ -230,16 +218,15 @@ export function LoadDialog({
                   formRef.current?.requestSubmit()
                 }}
               >
+                <Icon name="refresh" size={15} />
                 Retry
               </button>
             </div>
           )}
           <div className="dialog-actions">
             <button type="submit" className="primary" disabled={submitting}>
+              <Icon name="load" size={16} />
               Load
-            </button>
-            <button type="button" onClick={onClose}>
-              Cancel
             </button>
           </div>
         </form>

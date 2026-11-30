@@ -24,3 +24,14 @@ export async function refresh(): Promise<string> {
 export async function logout(): Promise<void> {
   await apiFetch("/api/auth/logout/", { method: "POST" }, { retryOn401: false })
 }
+
+export interface UserAccess {
+  user_id: number
+  username: string
+  role: "ADMIN" | "AUDITOR" | "TECHNICIAN"
+  is_active: boolean
+}
+
+export async function getUserAccess(): Promise<UserAccess> {
+  return apiFetch<UserAccess>("/api/auth/access/", {}, { retryOn401: false })
+}

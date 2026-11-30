@@ -77,6 +77,12 @@
   font-size: 0.9rem;
 }
 
+.dialog-error button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
 .barcode-field:focus-within {
   outline: 2px solid var(--focus);
   outline-offset: 2px;

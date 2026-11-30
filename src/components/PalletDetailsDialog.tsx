@@ -3,6 +3,7 @@ import type { KeyboardEvent, ReactNode } from "react"
 
 import { unloadPallet } from "../api/pallets"
 import { useAuth } from "../auth/AuthContext"
+import { Icon } from "./Icon"
 import type { Pallet } from "../types"
 import "./Dialog.css"
 import "./PalletDetailsDialog.css"
@@ -90,6 +91,16 @@ export function PalletDetailsDialog({
         onKeyDown={handleKeyDown}
         onMouseDown={(event) => event.stopPropagation()}
       >
+        <button
+          type="button"
+          className="dialog-close"
+          aria-label="Close dialog"
+          title="Close dialog"
+          disabled={submitting}
+          onClick={onClose}
+        >
+          <Icon name="close" size={18} />
+        </button>
         <h2 id="details-title">Pallet {pallet.pallet_number}</h2>
         <dl className="details-list">
           <div>
@@ -127,12 +138,10 @@ export function PalletDetailsDialog({
               onClick={handleUnload}
               disabled={submitting}
             >
+              <Icon name={confirming ? "check" : "unload"} size={16} />
               {confirming ? "Confirm unload" : "Unload"}
             </button>
           )}
-          <button type="button" onClick={onClose} disabled={submitting}>
-            Close
-          </button>
         </div>
       </div>
     </div>

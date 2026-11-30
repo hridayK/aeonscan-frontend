@@ -15,6 +15,9 @@
 }
 
 .shuttle-row dt {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   color: var(--muted);
 }
 
@@ -25,7 +28,9 @@
 }
 
 .status-badge {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   padding: 0.2rem 0.6rem;
   border-radius: 999px;
   font-size: 0.85rem;

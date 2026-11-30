@@ -1,0 +1,96 @@
+.map-page {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 1rem;
+}
+
+.map-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.legend {
+  display: flex;
+  gap: 1rem;
+  list-style: none;
+  padding: 0;
+  margin: 1rem 0;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.swatch {
+  width: 1rem;
+  height: 1rem;
+  display: inline-block;
+  border: 1px solid #333;
+}
+
+.swatch.free {
+  background: #d4edda;
+}
+
+.swatch.occupied {
+  background: #f8d7da;
+}
+
+.swatch.transfer {
+  background: #cfe2ff;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 4px;
+  margin-top: 1rem;
+}
+
+.cell {
+  aspect-ratio: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #333;
+  cursor: pointer;
+  font: inherit;
+}
+
+.cell.free {
+  background: #d4edda;
+  color: #155724;
+}
+
+.cell.occupied {
+  background: #f8d7da;
+  color: #721c24;
+}
+
+.cell.transfer {
+  background: #cfe2ff;
+  color: #084298;
+}
+
+.cell:focus-visible {
+  outline: 3px solid #000;
+  outline-offset: 2px;
+}
+
+.cell-id {
+  font-weight: bold;
+}
+
+.cell-state {
+  font-size: 0.75rem;
+}
+
+.inspector {
+  margin-top: 1rem;
+  border: 1px solid #ccc;
+  padding: 1rem;
+}

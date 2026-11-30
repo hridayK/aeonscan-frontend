@@ -2,9 +2,13 @@ import type { ReactNode } from "react"
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom"
 
 import { AuthProvider } from "./auth/AuthContext"
+import { AppShell } from "./components/AppShell"
 import { ProtectedRoute } from "./components/ProtectedRoute"
+import { RequireRole } from "./components/RequireRole"
+import { DashboardPage } from "./pages/Dashboard"
 import { Login } from "./pages/Login"
 import { WarehouseMap } from "./pages/Map"
+import { ShuttlePage } from "./pages/Shuttle"
 
 export default function App(): ReactNode {
   return (
@@ -13,13 +17,23 @@ export default function App(): ReactNode {
         <Routes>
           <Route path="/login" element={<Login />} />
           <Route
-            path="/"
             element={
               <ProtectedRoute>
-                <WarehouseMap />
+                <AppShell />
               </ProtectedRoute>
             }
-          />
+          >
+            <Route path="/" element={<WarehouseMap />} />
+            <Route path="/shuttle" element={<ShuttlePage />} />
+            <Route
+              path="/dashboard"
+              element={
+                <RequireRole roles={["ADMIN", "AUDITOR"]}>
+                  <DashboardPage />
+                </RequireRole>
+              }
+            />
+          </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </AuthProvider>

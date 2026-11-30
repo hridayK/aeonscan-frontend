@@ -15,7 +15,7 @@ function gridKey(row: number, col: string): string {
 }
 
 export function WarehouseMap(): ReactNode {
-  const { token, user, logout } = useAuth()
+  const { token, user } = useAuth()
   const [locations, setLocations] = useState<Location[]>([])
   const [error, setError] = useState<string | null>(null)
   const [selected, setSelected] = useState<Location | null>(null)
@@ -110,12 +110,7 @@ export function WarehouseMap(): ReactNode {
 
   return (
     <div className="map-page">
-      <header className="map-header">
-        <h1>Warehouse Map</h1>
-        <button type="button" onClick={logout}>
-          Log out
-        </button>
-      </header>
+      <h1>Warehouse Map</h1>
 
       {toast !== null && (
         <p className="toast" role="status">

@@ -16,3 +16,24 @@ export interface Location {
   is_occupied: boolean
   pallet: Pallet | null
 }
+
+export type ShuttleStatus = "IDLE" | "MOVING_TO_STORAGE" | "MOVING_TO_A1"
+
+export interface Shuttle {
+  id: number
+  status: ShuttleStatus
+  battery_percentage: number
+}
+
+export interface HistoryPoint {
+  date: string
+  occupied_count: number
+  free_count: number
+}
+
+export interface Stats {
+  current_occupied: number
+  current_free: number
+  capacity: number
+  history: HistoryPoint[]
+}

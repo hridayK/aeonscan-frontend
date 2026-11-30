@@ -1,0 +1,63 @@
+.shuttle-page {
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 1rem;
+}
+
+.shuttle-card {
+  border: 1px solid #e5e4e7;
+  border-radius: 6px;
+  padding: 1rem;
+  margin: 0;
+}
+
+.shuttle-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.5rem 0;
+}
+
+.shuttle-row + .shuttle-row {
+  border-top: 1px solid #f0eef4;
+}
+
+.shuttle-row dt {
+  color: #6b6375;
+}
+
+.shuttle-row dd {
+  margin: 0;
+  font-weight: 600;
+  color: #08060d;
+}
+
+.status-badge {
+  display: inline-block;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.status-badge.idle {
+  background: #d4edda;
+  color: #155724;
+}
+
+.status-badge.moving_to_storage,
+.status-badge.moving_to_a1 {
+  background: #fff3cd;
+  color: #856404;
+}
+
+.battery {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.battery meter {
+  width: 160px;
+  height: 1rem;
+}

@@ -3,6 +3,7 @@ import type { KeyboardEvent, ReactNode } from "react"
 
 import { getLocations } from "../api/locations"
 import { useAuth } from "../auth/AuthContext"
+import { LoadDialog } from "../components/LoadDialog"
 import type { Location } from "../types"
 import "./Map.css"
 
@@ -13,10 +14,16 @@ function gridKey(row: number, col: string): string {
 }
 
 export function WarehouseMap(): ReactNode {
-  const { token, logout } = useAuth()
+  const { token, user, logout } = useAuth()
   const [locations, setLocations] = useState<Location[]>([])
   const [error, setError] = useState<string | null>(null)
   const [selected, setSelected] = useState<Location | null>(null)
+  const [showLoad, setShowLoad] = useState<boolean>(false)
+  const [loadDestination, setLoadDestination] = useState<string>("")
+  const [refresh, setRefresh] = useState<number>(0)
+  const [toast, setToast] = useState<string | null>(null)
+  const canOperate: boolean =
+    user?.role === "ADMIN" || user?.role === "TECHNICIAN"
 
   useEffect(() => {
     let cancelled: boolean = false
@@ -42,7 +49,7 @@ export function WarehouseMap(): ReactNode {
       cancelled = true
       clearInterval(interval)
     }
-  }, [token])
+  }, [token, refresh])
 
   const byKey: Map<string, Location> = new Map(
     locations.map((loc) => [loc.grid_id, loc]),
@@ -95,6 +102,20 @@ export function WarehouseMap(): ReactNode {
         </button>
       </header>
 
+      {toast !== null && (
+        <p className="toast" role="status">
+          {toast}
+          <button
+            type="button"
+            className="toast-dismiss"
+            aria-label="Dismiss"
+            onClick={() => setToast(null)}
+          >
+            ×
+          </button>
+        </p>
+      )}
+
       <ul className="legend" aria-label="Map legend">
         <li className="legend-item">
           <span className="swatch transfer" aria-hidden="true" />
@@ -111,6 +132,10 @@ export function WarehouseMap(): ReactNode {
       </ul>
 
       {error !== null && <p role="alert">{error}</p>}
+
+      {canOperate && (
+        <p className="map-hint">Click a free location to load a pallet.</p>
+      )}
 
       <div
         role="grid"
@@ -139,7 +164,14 @@ export function WarehouseMap(): ReactNode {
               data-grid-id={loc.grid_id}
               className={`cell ${stateClass}`}
               aria-label={label}
-              onClick={() => setSelected(loc.is_occupied ? loc : null)}
+              onClick={() => {
+                if (loc.is_occupied) {
+                  setSelected(loc)
+                } else if (canOperate && !loc.is_transfer_point) {
+                  setLoadDestination(loc.grid_id)
+                  setShowLoad(true)
+                }
+              }}
             >
               <span className="cell-id">{loc.grid_id}</span>
               <span className="cell-state">
@@ -169,6 +201,19 @@ export function WarehouseMap(): ReactNode {
             Close
           </button>
         </section>
+      )}
+
+      {showLoad && (
+        <LoadDialog
+          locations={locations}
+          initialDestination={loadDestination}
+          onClose={() => setShowLoad(false)}
+          onLoaded={(palletNumber) => {
+            setShowLoad(false)
+            setRefresh((n) => n + 1)
+            setToast(`Pallet ${palletNumber} loaded.`)
+          }}
+        />
       )}
     </div>
   )

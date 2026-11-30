@@ -48,3 +48,10 @@ export interface PalletEvent {
   performed_by: string | null
   timestamp: string
 }
+
+export interface User {
+  id: number
+  username: string
+  role: Role
+  is_active: boolean
+}

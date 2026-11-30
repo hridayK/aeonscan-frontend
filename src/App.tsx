@@ -8,6 +8,7 @@ import { RequireRole } from "./components/RequireRole"
 import { DashboardPage } from "./pages/Dashboard"
 import { Login } from "./pages/Login"
 import { WarehouseMap } from "./pages/Map"
+import { UsersPage } from "./pages/Users"
 import { ThemeProvider } from "./theme/ThemeContext"
 
 export default function App(): ReactNode {
@@ -30,6 +31,14 @@ export default function App(): ReactNode {
                 element={
                   <RequireRole roles={["ADMIN", "AUDITOR"]}>
                     <DashboardPage />
+                  </RequireRole>
+                }
+              />
+              <Route
+                path="/users"
+                element={
+                  <RequireRole roles={["ADMIN"]}>
+                    <UsersPage />
                   </RequireRole>
                 }
               />

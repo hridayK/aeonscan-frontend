@@ -1,0 +1,86 @@
+.users-page {
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 1rem;
+}
+
+.create-user {
+  margin-bottom: 1.5rem;
+}
+
+.create-user-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: flex-end;
+}
+
+.create-user-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.create-user-form input,
+.create-user-form select {
+  min-height: 40px;
+}
+
+.create-user-form button {
+  min-height: 40px;
+}
+
+.users-table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.users-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+  text-align: left;
+}
+
+.users-table th,
+.users-table td {
+  padding: 0.5rem 0.75rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.users-table th {
+  color: var(--muted);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.users-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.user-username {
+  font-weight: 600;
+  color: var(--text-strong);
+}
+
+.user-status {
+  display: inline-block;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.user-status.active {
+  background: var(--free-bg);
+  color: var(--free-fg);
+}
+
+.user-status.inactive {
+  background: var(--occupied-bg);
+  color: var(--occupied-fg);
+}

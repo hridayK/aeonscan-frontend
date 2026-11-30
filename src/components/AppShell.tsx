@@ -16,8 +16,7 @@ const ROLE_LABELS: Record<Role, string> = {
 }
 
 const ROLE_DESCRIPTIONS: Record<Role, string> = {
-  ADMIN:
-    "Admin: load/unload, dashboard, and oversight. User administration is not yet available.",
+  ADMIN: "Admin: full access — load/unload, dashboard, and user management.",
   AUDITOR: "Auditor: read-only — view the map, shuttle, and dashboard.",
   TECHNICIAN: "Technician: load and unload pallets.",
 }
@@ -28,6 +27,7 @@ export function AppShell(): ReactNode {
   const [showShuttle, setShowShuttle] = useState<boolean>(false)
   const canViewDashboard: boolean =
     user?.role === "ADMIN" || user?.role === "AUDITOR"
+  const isAdmin: boolean = user?.role === "ADMIN"
 
   function handleThemeChange(value: string): void {
     setMode(value as ThemeMode)
@@ -51,6 +51,7 @@ export function AppShell(): ReactNode {
             Shuttle
           </button>
           {canViewDashboard && <NavLink to="/dashboard">Dashboard</NavLink>}
+          {isAdmin && <NavLink to="/users">Users</NavLink>}
         </nav>
         <div className="app-actions">
           {user !== null && (

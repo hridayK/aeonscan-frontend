@@ -18,3 +18,13 @@ export async function loadPallet(
     body: JSON.stringify(payload),
   }, token)
 }
+
+export async function unloadPallet(
+  locationGridId: string,
+  token: string,
+): Promise<void> {
+  await apiFetch<{ detail: string }>("/api/pallets/unload/", {
+    method: "POST",
+    body: JSON.stringify({ location_grid_id: locationGridId }),
+  }, token)
+}

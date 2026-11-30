@@ -2,6 +2,7 @@ import { useEffect, useState } from "react"
 import type { KeyboardEvent, ReactNode } from "react"
 
 import { getLocations } from "../api/locations"
+import { unloadPallet } from "../api/pallets"
 import { useAuth } from "../auth/AuthContext"
 import { LoadDialog } from "../components/LoadDialog"
 import type { Location } from "../types"
@@ -92,6 +93,20 @@ export function WarehouseMap(): ReactNode {
   const sorted: Location[] = [...locations].sort(
     (a, b) => a.row - b.row || a.col.localeCompare(b.col),
   )
+
+  async function handleUnload(): Promise<void> {
+    if (token === null || selected === null || selected.pallet === null) return
+    const palletNumber: string = selected.pallet.pallet_number
+    const gridId: string = selected.grid_id
+    try {
+      await unloadPallet(gridId, token)
+      setSelected(null)
+      setRefresh((n) => n + 1)
+      setToast(`Pallet ${palletNumber} unloaded.`)
+    } catch {
+      setToast("Failed to unload the pallet.")
+    }
+  }
 
   return (
     <div className="map-page">
@@ -197,9 +212,16 @@ export function WarehouseMap(): ReactNode {
             <dt>Quantity</dt>
             <dd>{selected.pallet.quantity}</dd>
           </dl>
-          <button type="button" onClick={() => setSelected(null)}>
-            Close
-          </button>
+          <div className="inspector-actions">
+            {canOperate && (
+              <button type="button" onClick={handleUnload}>
+                Unload
+              </button>
+            )}
+            <button type="button" onClick={() => setSelected(null)}>
+              Close
+            </button>
+          </div>
         </section>
       )}
 

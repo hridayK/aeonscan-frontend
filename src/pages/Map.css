@@ -120,3 +120,8 @@
   border: 1px solid #ccc;
   padding: 1rem;
 }
+
+.inspector-actions {
+  display: flex;
+  gap: 0.5rem;
+}

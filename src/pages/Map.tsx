@@ -56,7 +56,7 @@ export function WarehouseMap(): ReactNode {
     }
 
     load()
-    const interval: ReturnType<typeof setInterval> = setInterval(load, 30000)
+    const interval: ReturnType<typeof setInterval> = setInterval(load, 5000)
     return () => {
       cancelled = true
       clearInterval(interval)
@@ -192,7 +192,7 @@ export function WarehouseMap(): ReactNode {
           aria-hidden="true"
         />
         {error !== null
-          ? "Offline — retrying every 30 seconds"
+          ? "Offline — retrying every 5 seconds"
           : lastSynced === null
             ? "Connecting to warehouse…"
             : `Live · updated ${lastSynced.toLocaleTimeString()}`}

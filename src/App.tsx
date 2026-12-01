@@ -1,5 +1,5 @@
 import type { ReactNode } from "react"
-import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom"
+import { HashRouter, Navigate, Route, Routes } from "react-router-dom"
 
 import { AuthProvider } from "./auth/AuthContext"
 import { AppShell } from "./components/AppShell"
@@ -13,7 +13,7 @@ import { ThemeProvider } from "./theme/ThemeContext"
 
 export default function App(): ReactNode {
   return (
-    <BrowserRouter>
+    <HashRouter>
       <ThemeProvider>
         <AuthProvider>
           <Routes>
@@ -47,6 +47,6 @@ export default function App(): ReactNode {
           </Routes>
         </AuthProvider>
       </ThemeProvider>
-    </BrowserRouter>
+    </HashRouter>
   )
 }
